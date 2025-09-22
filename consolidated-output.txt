@@ -1,0 +1,32 @@
+==============================================================================
+PROJECT CONSOLIDATION REPORT
+==============================================================================
+Generated: Sun Sep 21 08:12:04 PM EDT 2025
+Host: colorado
+User: kushal
+Working Directory: /home/kushal/src/c99/sj.h
+Target Directory: /home/kushal/src/c99/sj.h
+Max File Size: 1MB
+Include Hidden Files: false
+==============================================================================
+
+📊 DIRECTORY TREE STRUCTURE
+==============================================================================
+/home/kushal/src/c99/sj.h
+├── consolidated-output.txt
+├── consolidate-project.sh
+├── demo
+│   ├── array.c
+│   ├── object.c
+│   ├── printer.c
+│   └── rect.c
+├── LICENSE
+├── README.md
+└── sj.h
+
+2 directories, 9 files
+
+==============================================================================
+
+📈 PROJECT STATISTICS
+==============================================================================
