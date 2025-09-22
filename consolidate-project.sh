@@ -125,7 +125,7 @@ process_files() {
                 echo "${indent}   ⚠️  File not readable"
             fi
             
-            echo "${indent}   ${'─' repeated 50 times}"
+            echo "${indent}   $(printf '─%.0s' {1..50})"
             echo ""
         fi
     done < <(find "$dir" "${find_opts[@]}" -print0 2>/dev/null | sort -z)

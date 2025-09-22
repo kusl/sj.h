@@ -1,7 +1,7 @@
 ==============================================================================
 PROJECT CONSOLIDATION REPORT
 ==============================================================================
-Generated: Sun Sep 21 08:15:06 PM EDT 2025
+Generated: Sun Sep 21 08:19:04 PM EDT 2025
 Host: colorado
 User: kushal
 Working Directory: /home/kushal/src/c99/sj.h
@@ -30,13 +30,13 @@ Include Hidden Files: false
 
 📈 PROJECT STATISTICS
 ==============================================================================
-Total Files: 40
-Total Directories: 23
-Total Size: 73KB
+Total Files: 44
+Total Directories: 27
+Total Size: 89KB
 
 📋 GIT INFORMATION
 Current Branch: master
-Last Commit: 996bff1 - add consolidated output (2 minutes ago)
+Last Commit: 222029e - update script (3 minutes ago)
 Repository URL: https://github.com/rxi/sj.h
 ==============================================================================
 
@@ -44,13 +44,13 @@ Repository URL: https://github.com/rxi/sj.h
 ==============================================================================
 📁 ./
 📄 consolidated-output.txt
-   Size: 1KB | Permissions: 644 | Modified: 2025-09-21 20:15:06.538753494 -0400 | Owner: kushal:kushal
+   Size: 1KB | Permissions: 644 | Modified: 2025-09-21 20:19:04.825781309 -0400 | Owner: kushal:kushal
    Content:
    ──────────────────────────────────────────────────
         1	==============================================================================
         2	PROJECT CONSOLIDATION REPORT
         3	==============================================================================
-        4	Generated: Sun Sep 21 08:15:06 PM EDT 2025
+        4	Generated: Sun Sep 21 08:19:04 PM EDT 2025
         5	Host: colorado
         6	User: kushal
         7	Working Directory: /home/kushal/src/c99/sj.h
@@ -79,13 +79,13 @@ Repository URL: https://github.com/rxi/sj.h
        30	
        31	📈 PROJECT STATISTICS
        32	==============================================================================
-       33	Total Files: 40
-       34	Total Directories: 23
-       35	Total Size: 73KB
+       33	Total Files: 44
+       34	Total Directories: 27
+       35	Total Size: 89KB
        36	
        37	📋 GIT INFORMATION
        38	Current Branch: master
-       39	Last Commit: 996bff1 - add consolidated output (2 minutes ago)
+       39	Last Commit: 222029e - update script (3 minutes ago)
        40	Repository URL: https://github.com/rxi/sj.h
        41	==============================================================================
        42	
@@ -93,6 +93,768 @@ Repository URL: https://github.com/rxi/sj.h
        44	==============================================================================
        45	📁 ./
        46	📄 consolidated-output.txt
-       47	   Size: 1KB | Permissions: 644 | Modified: 2025-09-21 20:15:06.538753494 -0400 | Owner: kushal:kushal
+       47	   Size: 1KB | Permissions: 644 | Modified: 2025-09-21 20:19:04.825781309 -0400 | Owner: kushal:kushal
        48	   Content:
        49	   ──────────────────────────────────────────────────
+   ──────────────────────────────────────────────────
+
+📄 consolidate-project.sh
+   Size: 7KB | Permissions: 644 | Modified: 2025-09-21 20:18:10.057102576 -0400 | Owner: kushal:kushal
+   Content:
+   ──────────────────────────────────────────────────
+        1	#!/bin/bash
+        2	
+        3	# consolidate-project.sh
+        4	# Consolidates all project files into a single output file with tree structure and metadata
+        5	
+        6	set -euo pipefail
+        7	
+        8	# Default values
+        9	OUTPUT_FILE="consolidated-output.txt"
+       10	TARGET_DIR="."
+       11	SHOW_HIDDEN=false
+       12	MAX_FILE_SIZE=$((1024 * 1024))  # 1MB default limit
+       13	
+       14	# Function to display usage
+       15	usage() {
+       16	    cat << EOF
+       17	Usage: $0 [OPTIONS] [DIRECTORY]
+       18	
+       19	Consolidates all files in a directory into a single output file with tree structure and metadata.
+       20	
+       21	OPTIONS:
+       22	    -o, --output FILE       Output file name (default: consolidated-output.txt)
+       23	    -a, --all              Include hidden files and directories
+       24	    -s, --max-size SIZE    Maximum file size to include in bytes (default: 1048576 = 1MB)
+       25	    -h, --help             Display this help message
+       26	
+       27	DIRECTORY:
+       28	    Target directory to consolidate (default: current directory)
+       29	
+       30	EXAMPLES:
+       31	    $0                                    # Consolidate current directory
+       32	    $0 -o project.txt ~/src/myproject    # Consolidate specific directory
+       33	    $0 -a -s 2097152                     # Include hidden files, 2MB size limit
+       34	
+       35	EOF
+       36	}
+       37	
+       38	# Function to check if file is binary
+       39	is_binary() {
+       40	    local file="$1"
+       41	    # Use file command to detect binary files
+       42	    if file "$file" | grep -q "text\|empty\|JSON\|XML\|HTML\|CSS\|JavaScript\|shell script\|Python script"; then
+       43	        return 1  # Not binary (is text)
+       44	    else
+       45	        return 0  # Is binary
+       46	    fi
+       47	}
+       48	
+       49	# Function to format file size
+       50	format_size() {
+       51	    local size=$1
+       52	    if [ "$size" -lt 1024 ]; then
+       53	        echo "${size}B"
+       54	    elif [ "$size" -lt 1048576 ]; then
+       55	        echo "$((size / 1024))KB"
+       56	    else
+       57	        echo "$((size / 1048576))MB"
+       58	    fi
+       59	}
+       60	
+       61	# Function to get file metadata
+       62	get_file_metadata() {
+       63	    local file="$1"
+       64	    local size permissions modified owner
+       65	    
+       66	    if [ -f "$file" ]; then
+       67	        size=$(stat -c%s "$file" 2>/dev/null || echo "0")
+       68	        permissions=$(stat -c%a "$file" 2>/dev/null || echo "unknown")
+       69	        modified=$(stat -c%y "$file" 2>/dev/null || echo "unknown")
+       70	        owner=$(stat -c%U:%G "$file" 2>/dev/null || echo "unknown")
+       71	        
+       72	        echo "Size: $(format_size "$size") | Permissions: $permissions | Modified: $modified | Owner: $owner"
+       73	    fi
+       74	}
+       75	
+       76	# Function to process files recursively
+       77	process_files() {
+       78	    local dir="$1"
+       79	    local indent="$2"
+       80	    
+       81	    # Find command options
+       82	    local find_opts=()
+       83	    if [ "$SHOW_HIDDEN" = false ]; then
+       84	        find_opts+=(-not -path '*/.*')
+       85	    fi
+       86	    
+       87	    # Process files and directories
+       88	    while IFS= read -r -d '' item; do
+       89	        local relative_path="${item#$TARGET_DIR/}"
+       90	        [ "$relative_path" = "$TARGET_DIR" ] && relative_path="."
+       91	        
+       92	        if [ -d "$item" ]; then
+       93	            echo "${indent}📁 $relative_path/"
+       94	        elif [ -f "$item" ]; then
+       95	            local file_size
+       96	            file_size=$(stat -c%s "$item" 2>/dev/null || echo "0")
+       97	            
+       98	            echo "${indent}📄 $relative_path"
+       99	            echo "${indent}   $(get_file_metadata "$item")"
+      100	            
+      101	            # Check if file should be included based on size
+      102	            if [ "$file_size" -gt "$MAX_FILE_SIZE" ]; then
+      103	                echo "${indent}   ⚠️  File too large ($(format_size "$file_size")) - skipping content"
+      104	                echo ""
+      105	                continue
+      106	            fi
+      107	            
+      108	            # Check if file is binary
+      109	            if is_binary "$item"; then
+      110	                echo "${indent}   ⚠️  Binary file detected - skipping content"
+      111	                echo ""
+      112	                continue
+      113	            fi
+      114	            
+      115	            # Output file content
+      116	            echo "${indent}   Content:"
+      117	            echo "${indent}   $(printf '─%.0s' {1..50})"
+      118	            
+      119	            if [ -r "$item" ]; then
+      120	                # Add line numbers and indent to file content
+      121	                nl -ba "$item" 2>/dev/null | sed "s/^/${indent}   /" || {
+      122	                    echo "${indent}   ⚠️  Could not read file content"
+      123	                }
+      124	            else
+      125	                echo "${indent}   ⚠️  File not readable"
+      126	            fi
+      127	            
+      128	            echo "${indent}   $(printf '─%.0s' {1..50})"
+      129	            echo ""
+      130	        fi
+      131	    done < <(find "$dir" "${find_opts[@]}" -print0 2>/dev/null | sort -z)
+      132	}
+      133	
+      134	# Parse command line arguments
+      135	while [[ $# -gt 0 ]]; do
+      136	    case $1 in
+      137	        -o|--output)
+      138	            OUTPUT_FILE="$2"
+      139	            shift 2
+      140	            ;;
+      141	        -a|--all)
+      142	            SHOW_HIDDEN=true
+      143	            shift
+      144	            ;;
+      145	        -s|--max-size)
+      146	            MAX_FILE_SIZE="$2"
+      147	            shift 2
+      148	            ;;
+      149	        -h|--help)
+      150	            usage
+      151	            exit 0
+      152	            ;;
+      153	        -*)
+      154	            echo "Unknown option: $1" >&2
+      155	            usage >&2
+      156	            exit 1
+      157	            ;;
+      158	        *)
+      159	            TARGET_DIR="$1"
+      160	            shift
+      161	            ;;
+      162	    esac
+      163	done
+      164	
+      165	# Validate target directory
+      166	if [ ! -d "$TARGET_DIR" ]; then
+      167	    echo "Error: Directory '$TARGET_DIR' does not exist." >&2
+      168	    exit 1
+      169	fi
+      170	
+      171	# Convert to absolute path
+      172	TARGET_DIR=$(realpath "$TARGET_DIR")
+      173	
+      174	echo "Consolidating project: $TARGET_DIR"
+      175	echo "Output file: $OUTPUT_FILE"
+      176	echo "Max file size: $(format_size $MAX_FILE_SIZE)"
+      177	echo "Include hidden files: $SHOW_HIDDEN"
+      178	echo ""
+      179	
+      180	# Start generating output file
+      181	{
+      182	    echo "=============================================================================="
+      183	    echo "PROJECT CONSOLIDATION REPORT"
+      184	    echo "=============================================================================="
+      185	    echo "Generated: $(date)"
+      186	    echo "Host: $(hostname)"
+      187	    echo "User: $(whoami)"
+      188	    echo "Working Directory: $(pwd)"
+      189	    echo "Target Directory: $TARGET_DIR"
+      190	    echo "Max File Size: $(format_size $MAX_FILE_SIZE)"
+      191	    echo "Include Hidden Files: $SHOW_HIDDEN"
+      192	    echo "=============================================================================="
+      193	    echo ""
+      194	    
+      195	    # Generate tree structure first
+      196	    echo "📊 DIRECTORY TREE STRUCTURE"
+      197	    echo "=============================================================================="
+      198	    if command -v tree >/dev/null 2>&1; then
+      199	        if [ "$SHOW_HIDDEN" = true ]; then
+      200	            tree -a "$TARGET_DIR"
+      201	        else
+      202	            tree "$TARGET_DIR"
+      203	        fi
+      204	    else
+      205	        echo "⚠️  'tree' command not available, generating basic structure:"
+      206	        find "$TARGET_DIR" -type f | sort
+      207	    fi
+      208	    echo ""
+      209	    echo "=============================================================================="
+      210	    echo ""
+      211	    
+      212	    # Project statistics
+      213	    echo "📈 PROJECT STATISTICS"
+      214	    echo "=============================================================================="
+      215	    total_files=$(find "$TARGET_DIR" -type f | wc -l)
+      216	    total_dirs=$(find "$TARGET_DIR" -type d | wc -l)
+      217	    total_size=$(find "$TARGET_DIR" -type f -exec stat -c%s {} \; 2>/dev/null | awk '{sum+=$1} END {print sum+0}')
+      218	    
+      219	    echo "Total Files: $total_files"
+      220	    echo "Total Directories: $total_dirs"
+      221	    echo "Total Size: $(format_size $total_size)"
+      222	    
+      223	    if command -v git >/dev/null 2>&1 && [ -d "$TARGET_DIR/.git" ]; then
+      224	        echo ""
+      225	        echo "📋 GIT INFORMATION"
+      226	        echo "Current Branch: $(cd "$TARGET_DIR" && git branch --show-current 2>/dev/null || echo 'N/A')"
+      227	        echo "Last Commit: $(cd "$TARGET_DIR" && git log -1 --format="%h - %s (%cr)" 2>/dev/null || echo 'N/A')"
+      228	        echo "Repository URL: $(cd "$TARGET_DIR" && git config --get remote.origin.url 2>/dev/null || echo 'N/A')"
+      229	    fi
+      230	    
+      231	    echo "=============================================================================="
+      232	    echo ""
+      233	    
+      234	    # File contents section
+      235	    echo "📄 FILE CONTENTS"
+      236	    echo "=============================================================================="
+      237	    
+      238	    process_files "$TARGET_DIR" ""
+      239	    
+      240	    echo ""
+      241	    echo "=============================================================================="
+      242	    echo "END OF CONSOLIDATION REPORT"
+      243	    echo "Generated: $(date)"
+      244	    echo "=============================================================================="
+      245	    
+      246	} > "$OUTPUT_FILE"
+      247	
+      248	echo "✅ Consolidation complete!"
+      249	echo "Output written to: $OUTPUT_FILE"
+      250	echo "File size: $(format_size $(stat -c%s "$OUTPUT_FILE" 2>/dev/null || echo "0"))"
+      251	
+   ──────────────────────────────────────────────────
+
+📁 demo/
+📄 demo/array.c
+   Size: 449B | Permissions: 644 | Modified: 2025-09-21 20:10:06.010548032 -0400 | Owner: kushal:kushal
+   Content:
+   ──────────────────────────────────────────────────
+        1	// demonstrates iterating an array
+        2	
+        3	#include <stdio.h>
+        4	#include <stdlib.h>
+        5	#include <string.h>
+        6	#define SJ_IMPL
+        7	#include "../sj.h"
+        8	
+        9	char* json_text = "[ \"cat\", \"dog\", \"fox\", \"owl\" ]";
+       10	
+       11	int main(void) {
+       12	    sj_Reader r = sj_reader(json_text, strlen(json_text));
+       13	    sj_Value arr = sj_read(&r);
+       14	
+       15	    sj_Value val;
+       16	    while (sj_iter_array(&r, arr, &val)) {
+       17	        printf("'%.*s'\n", (int)(val.end-val.start), val.start);
+       18	    }
+       19	
+       20	    return 0;
+       21	}
+   ──────────────────────────────────────────────────
+
+📄 demo/object.c
+   Size: 1KB | Permissions: 644 | Modified: 2025-09-21 20:10:06.010548032 -0400 | Owner: kushal:kushal
+   Content:
+   ──────────────────────────────────────────────────
+        1	// demonstrates iterating an object which itself contains a nested array and
+        2	// object. The `address` field is deliberately unhandled by the usage code to
+        3	// demonstrate its value being correctly discarded by the library
+        4	
+        5	#include <stdio.h>
+        6	#include <stdlib.h>
+        7	#include <string.h>
+        8	#define SJ_IMPL
+        9	#include "../sj.h"
+       10	
+       11	
+       12	char* json_text = "{\n"
+       13	    "    \"first_name\": \"John\",\n"
+       14	    "    \"last_name\": \"Smith\",\n"
+       15	    "    \"age\": 27,\n"
+       16	    "    \"address\": {\n"
+       17	    "        \"street_address\": \"21 2nd Street\",\n"
+       18	    "        \"city\": \"New York\",\n"
+       19	    "        \"state\": \"NY\",\n"
+       20	    "    },"
+       21	    "    \"phone_numbers\": [ \"212 555-1234\", \"646 555-4567\" ],\n"
+       22	    "}";
+       23	
+       24	
+       25	bool eq(sj_Value val, char *s) {
+       26	    size_t len = val.end - val.start;
+       27	    return strlen(s) == len && !memcmp(s, val.start, len);
+       28	}
+       29	
+       30	void print(sj_Value val) {
+       31	    printf("%.*s\n", (int)(val.end-val.start), val.start);
+       32	}
+       33	
+       34	int main(void) {
+       35	    sj_Reader r = sj_reader(json_text, strlen(json_text));
+       36	    sj_Value obj = sj_read(&r);
+       37	
+       38	    sj_Value key, val;
+       39	    while (sj_iter_object(&r, obj, &key, &val)) {
+       40	        /**/ if (eq(key, "first_name")) { print(val); }
+       41	        else if (eq(key, "last_name"))  { print(val); }
+       42	        else if (eq(key, "age"))        { print(val); }
+       43	        else if (eq(key, "phone_numbers")) {
+       44	            sj_Value v;
+       45	            while (sj_iter_array(&r, val, &v)) {
+       46	                print(v);
+       47	            }
+       48	        } else {
+       49	            printf("(discarded '%.*s')\n", (int)(key.end-key.start), key.start);
+       50	        }
+       51	    }
+       52	
+       53	    return 0;
+       54	}
+   ──────────────────────────────────────────────────
+
+📄 demo/printer.c
+   Size: 2KB | Permissions: 644 | Modified: 2025-09-21 20:10:06.010548032 -0400 | Owner: kushal:kushal
+   Content:
+   ──────────────────────────────────────────────────
+        1	// takes a .json file as input and prints its content. `--minify` can be passed
+        2	// as the first argument to print the output minified
+        3	
+        4	#include <stdio.h>
+        5	#include <stdlib.h>
+        6	#include <string.h>
+        7	#define SJ_IMPL
+        8	#include "../sj.h"
+        9	
+       10	
+       11	void print_indent(int depth, bool minify) {
+       12	    if (minify) { return; }
+       13	    for (int i = 0; i < depth; i++) {
+       14	        printf("    ");
+       15	    }
+       16	}
+       17	
+       18	void print_newline(bool minify) {
+       19	    if (minify) { return; }
+       20	    printf("\n");
+       21	}
+       22	
+       23	void print_value(sj_Reader *r, sj_Value val, int depth, bool minify) {
+       24	    int line, col;
+       25	    sj_Value k, v;
+       26	    int count = 0;
+       27	
+       28	    switch (val.type) {
+       29	error:
+       30	    case SJ_ERROR:
+       31	        sj_location(r, &line, &col);
+       32	        fprintf(stderr, "\nerror: %d:%d: %s\n", line, col, r->error);
+       33	        exit(EXIT_FAILURE);
+       34	
+       35	    case SJ_ARRAY:
+       36	        printf("[");
+       37	        while (sj_iter_array(r, val, &v)) {
+       38	            if (count++ > 0) { printf(","); }
+       39	            print_newline(minify);
+       40	            print_indent(depth + 1, minify);
+       41	            print_value(r, v, depth + 1, minify);
+       42	        }
+       43	        if (r->error) { goto error; }
+       44	        if (count > 0) {
+       45	            print_newline(minify);
+       46	            print_indent(depth, minify);
+       47	        }
+       48	        printf("]");
+       49	        break;
+       50	
+       51	    case SJ_OBJECT:
+       52	        printf("{");
+       53	        while (sj_iter_object(r, val, &k, &v)) {
+       54	            if (count++ > 0) { printf(","); }
+       55	            print_newline(minify);
+       56	            print_indent(depth + 1, minify);
+       57	            print_value(r, k, depth + 1, minify);
+       58	            printf(": ");
+       59	            print_value(r, v, depth + 1, minify);
+       60	        }
+       61	        if (r->error) { goto error; }
+       62	        if (count > 0) {
+       63	            print_newline(minify);
+       64	            print_indent(depth, minify);
+       65	        }
+       66	        printf("}");
+       67	        break;
+       68	
+       69	    case SJ_NUMBER:
+       70	        printf("%.*s", (int)(val.end-val.start), val.start);
+       71	        break;
+       72	
+       73	    case SJ_STRING:
+       74	        printf("\"%.*s\"", (int)(val.end-val.start), val.start);
+       75	        break;
+       76	
+       77	    case SJ_NULL:
+       78	        printf("null");
+       79	        break;
+       80	
+       81	    case SJ_BOOL:
+       82	        printf(val.start[0] == 't' ? "true" : "false");
+       83	        break;
+       84	    }
+       85	}
+       86	
+       87	
+       88	void error(char *msg) {
+       89	    fprintf(stderr, "error: %s\n", msg);
+       90	    exit(EXIT_FAILURE);
+       91	}
+       92	
+       93	
+       94	int main(int argc, char **argv) {
+       95	    bool minify = false;
+       96	
+       97	    if (argc > 1 && !strcmp(argv[1], "--minify")) {
+       98	        argv += 1; argc -= 1;
+       99	        minify = true;
+      100	    }
+      101	    if (argc < 2) { error("expected .json input file argument"); }
+      102	
+      103	    FILE *fp = fopen(argv[1], "rb");
+      104	    if (!fp) { error("failed to open file"); }
+      105	    fseek(fp, 0, SEEK_END);
+      106	    int json_size = ftell(fp);
+      107	    fseek(fp, 0, SEEK_SET);
+      108	    char* json_text = calloc(json_size + 1, 1);
+      109	    fread(json_text, 1, json_size, fp);
+      110	    fclose(fp);
+      111	
+      112	    sj_Reader r = sj_reader(json_text, json_size);
+      113	    sj_Value val = sj_read(&r);
+      114	    print_value(&r, val, 0, minify);
+      115	
+      116	    free(json_text);
+      117	    return 0;
+      118	}
+   ──────────────────────────────────────────────────
+
+📄 demo/rect.c
+   Size: 934B | Permissions: 644 | Modified: 2025-09-21 20:10:06.010548032 -0400 | Owner: kushal:kushal
+   Content:
+   ──────────────────────────────────────────────────
+        1	// demonstrates loading a rectangle into a struct from a json string
+        2	
+        3	#include <stdio.h>
+        4	#include <stdlib.h>
+        5	#include <string.h>
+        6	#define SJ_IMPL
+        7	#include "../sj.h"
+        8	
+        9	
+       10	char *json_text = "{ \"x\": 10, \"y\": 20, \"w\": 30, \"h\": 40 }";
+       11	
+       12	typedef struct { int x, y, w, h; } Rect;
+       13	
+       14	bool eq(sj_Value val, char *s) {
+       15	    size_t len = val.end - val.start;
+       16	    return strlen(s) == len && !memcmp(s, val.start, len);
+       17	}
+       18	
+       19	int main(void) {
+       20	    Rect rect = {0};
+       21	
+       22	    sj_Reader r = sj_reader(json_text, strlen(json_text));
+       23	    sj_Value obj = sj_read(&r);
+       24	
+       25	    sj_Value key, val;
+       26	    while (sj_iter_object(&r, obj, &key, &val)) {
+       27	        if (eq(key, "x")) { rect.x = atoi(val.start); }
+       28	        if (eq(key, "y")) { rect.y = atoi(val.start); }
+       29	        if (eq(key, "w")) { rect.w = atoi(val.start); }
+       30	        if (eq(key, "h")) { rect.h = atoi(val.start); }
+       31	    }
+       32	
+       33	    printf("rect: { %d, %d, %d, %d }\n", rect.x, rect.y, rect.w, rect.h);
+       34	    return 0;
+       35	}
+   ──────────────────────────────────────────────────
+
+📄 LICENSE
+   Size: 1KB | Permissions: 644 | Modified: 2025-09-21 20:10:06.010548032 -0400 | Owner: kushal:kushal
+   Content:
+   ──────────────────────────────────────────────────
+        1	This is free and unencumbered software released into the public domain.
+        2	
+        3	Anyone is free to copy, modify, publish, use, compile, sell, or
+        4	distribute this software, either in source code form or as a compiled
+        5	binary, for any purpose, commercial or non-commercial, and by any
+        6	means.
+        7	
+        8	In jurisdictions that recognize copyright laws, the author or authors
+        9	of this software dedicate any and all copyright interest in the
+       10	software to the public domain. We make this dedication for the benefit
+       11	of the public at large and to the detriment of our heirs and
+       12	successors. We intend this dedication to be an overt act of
+       13	relinquishment in perpetuity of all present and future rights to this
+       14	software under copyright law.
+       15	
+       16	THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+       17	EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+       18	MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+       19	IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+       20	OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+       21	ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+       22	OTHER DEALINGS IN THE SOFTWARE.
+       23	
+       24	For more information, please refer to <https://unlicense.org/>
+   ──────────────────────────────────────────────────
+
+📄 README.md
+   Size: 1KB | Permissions: 644 | Modified: 2025-09-21 20:10:06.010548032 -0400 | Owner: kushal:kushal
+   Content:
+   ──────────────────────────────────────────────────
+        1	# sj.h
+        2	A tiny little JSON parsing library
+        3	
+        4	- ~150 lines of C99
+        5	- Zero-allocations with minimal state
+        6	- Error messages with `line:column:` location
+        7	- No number parsing: `strtod`, `atoi`? Handle them how you want
+        8	- No string parsing: bring your own unicode surrogate pair handling (or don't)
+        9	
+       10	
+       11	## Usage
+       12	A small program to load a rectangle from a JSON string into a `Rect` struct:
+       13	```c
+       14	char *json_text = "{ \"x\": 10, \"y\": 20, \"w\": 30, \"h\": 40 }";
+       15	
+       16	typedef struct { int x, y, w, h; } Rect;
+       17	
+       18	bool eq(sj_Value val, char *s) {
+       19	    size_t len = val.end - val.start;
+       20	    return strlen(s) == len && !memcmp(s, val.start, len);
+       21	}
+       22	
+       23	int main(void) {
+       24	    Rect rect = {0};
+       25	
+       26	    sj_Reader r = sj_reader(json_text, strlen(json_text));
+       27	    sj_Value obj = sj_read(&r);
+       28	
+       29	    sj_Value key, val;
+       30	    while (sj_iter_object(&r, obj, &key, &val)) {
+       31	        if (eq(key, "x")) { rect.x = atoi(val.start); }
+       32	        if (eq(key, "y")) { rect.y = atoi(val.start); }
+       33	        if (eq(key, "w")) { rect.w = atoi(val.start); }
+       34	        if (eq(key, "h")) { rect.h = atoi(val.start); }
+       35	    }
+       36	
+       37	    printf("rect: { %d, %d, %d, %d }\n", rect.x, rect.y, rect.w, rect.h);
+       38	    return 0;
+       39	}
+       40	```
+       41	
+       42	See the [**demo**](demo/) folder for further usage examples.
+       43	
+       44	
+       45	## License
+       46	This is free and unencumbered software released into the public domain. See
+       47	[LICENSE](LICENSE) for details.
+   ──────────────────────────────────────────────────
+
+📄 sj.h
+   Size: 3KB | Permissions: 644 | Modified: 2025-09-21 20:10:06.010548032 -0400 | Owner: kushal:kushal
+   Content:
+   ──────────────────────────────────────────────────
+        1	// sj.h - v0.4 - rxi 2025
+        2	// public domain - no warranty implied, use at your own risk
+        3	
+        4	#ifndef SJ_H
+        5	#define SJ_H
+        6	
+        7	#include <stddef.h>
+        8	#include <stdbool.h>
+        9	
+       10	typedef struct {
+       11	    char *data, *cur, *end;
+       12	    int depth;
+       13	    char *error;
+       14	} sj_Reader;
+       15	
+       16	typedef struct {
+       17	    int type;
+       18	    char *start, *end;
+       19	    int depth;
+       20	} sj_Value;
+       21	
+       22	enum { SJ_ERROR, SJ_END, SJ_ARRAY, SJ_OBJECT, SJ_NUMBER, SJ_STRING, SJ_BOOL, SJ_NULL };
+       23	
+       24	sj_Reader sj_reader(char *data, size_t len);
+       25	sj_Value sj_read(sj_Reader *r);
+       26	bool sj_iter_array(sj_Reader *r, sj_Value arr, sj_Value *val);
+       27	bool sj_iter_object(sj_Reader *r, sj_Value obj, sj_Value *key, sj_Value *val);
+       28	void sj_location(sj_Reader *r, int *line, int *col);
+       29	
+       30	#endif // #ifndef SJ_H
+       31	
+       32	#ifdef SJ_IMPL
+       33	
+       34	
+       35	sj_Reader sj_reader(char *data, size_t len) {
+       36	    return (sj_Reader){ .data = data, .cur = data, .end = data + len };
+       37	}
+       38	
+       39	
+       40	static bool sj__is_number_cont(char c) {
+       41	    return (c >= '0' && c <= '9')
+       42	        ||  c == 'e' || c == 'E' || c == '.' || c == '-' || c == '+';
+       43	}
+       44	
+       45	static bool sj__is_string(char *cur, char *end, char *expect) {
+       46	    while (*expect) {
+       47	        if (cur == end || *cur != *expect) {
+       48	            return false;
+       49	        }
+       50	        expect++, cur++;
+       51	    }
+       52	    return true;
+       53	}
+       54	
+       55	
+       56	sj_Value sj_read(sj_Reader *r) {
+       57	    sj_Value res;
+       58	top:
+       59	    if (r->error) { return (sj_Value){ .type = SJ_ERROR, .start = r->cur, .end = r->cur }; }
+       60	    if (r->cur == r->end) { r->error = "unexpected eof"; goto top; }
+       61	    res.start = r->cur;
+       62	
+       63	    switch (*r->cur) {
+       64	    case ' ': case '\n': case '\r': case '\t':
+       65	    case ':': case ',':
+       66	        r->cur++;
+       67	        goto top;
+       68	
+       69	    case '-': case '0': case '1': case '2': case '3': case '4':
+       70	    case '5': case '6': case '7': case '8': case '9':
+       71	        res.type = SJ_NUMBER;
+       72	        while (r->cur != r->end && sj__is_number_cont(*r->cur)) { r->cur++; }
+       73	        break;
+       74	
+       75	    case '"':
+       76	        res.type = SJ_STRING;
+       77	        res.start = ++r->cur;
+       78	        for (;;) {
+       79	            if ( r->cur == r->end) { r->error = "unclosed string"; goto top; }
+       80	            if (*r->cur ==    '"') { break; }
+       81	            if (*r->cur ==   '\\') { r->cur++; }
+       82	            if ( r->cur != r->end) { r->cur++; }
+       83	        }
+       84	        res.end = r->cur++;
+       85	        return res;
+       86	
+       87	    case '{': case '[':
+       88	        res.type = (*r->cur == '{') ? SJ_OBJECT : SJ_ARRAY;
+       89	        res.depth = ++r->depth;
+       90	        r->cur++;
+       91	        break;
+       92	
+       93	    case '}': case ']':
+       94	        res.type = SJ_END;
+       95	        if (--r->depth < 0) {
+       96	            r->error = (*r->cur == '}') ? "stray '}'" : "stray ']'";
+       97	            goto top;
+       98	        }
+       99	        r->cur++;
+      100	        break;
+      101	
+      102	    case 'n': case 't': case 'f':
+      103	        res.type = (*r->cur == 'n') ? SJ_NULL : SJ_BOOL;
+      104	        if (sj__is_string(r->cur, r->end,  "null")) { r->cur += 4; break; }
+      105	        if (sj__is_string(r->cur, r->end,  "true")) { r->cur += 4; break; }
+      106	        if (sj__is_string(r->cur, r->end, "false")) { r->cur += 5; break; }
+      107	        // fallthrough
+      108	
+      109	    default:
+      110	        r->error = "unknown token";
+      111	        goto top;
+      112	    }
+      113	    res.end = r->cur;
+      114	    return res;
+      115	}
+      116	
+      117	
+      118	static void sj__discard_until(sj_Reader *r, int depth) {
+      119	    sj_Value val;
+      120	    val.type = SJ_NULL;
+      121	    while (r->depth != depth && val.type != SJ_ERROR) {
+      122	        val = sj_read(r);
+      123	    }
+      124	}
+      125	
+      126	
+      127	bool sj_iter_array(sj_Reader *r, sj_Value arr, sj_Value *val) {
+      128	    sj__discard_until(r, arr.depth);
+      129	    *val = sj_read(r);
+      130	    if (val->type == SJ_ERROR || val->type == SJ_END) { return false; }
+      131	    return true;
+      132	}
+      133	
+      134	
+      135	bool sj_iter_object(sj_Reader *r, sj_Value obj, sj_Value *key, sj_Value *val) {
+      136	    sj__discard_until(r, obj.depth);
+      137	    *key = sj_read(r);
+      138	    if (key->type == SJ_ERROR || key->type == SJ_END) { return false; }
+      139	    *val = sj_read(r);
+      140	    if (val->type == SJ_END)   { r->error = "unexpected object end"; return false; }
+      141	    if (val->type == SJ_ERROR) { return false; }
+      142	    return true;
+      143	}
+      144	
+      145	
+      146	void sj_location(sj_Reader *r, int *line, int *col) {
+      147	    int ln = 1, cl = 1;
+      148	    for (char *p = r->data; p != r->cur; p++) {
+      149	        if (*p == '\n') { ln++; cl = 0; }
+      150	        cl++;
+      151	    }
+      152	    *line = ln;
+      153	    *col = cl;
+      154	}
+      155	
+      156	#endif // #ifdef SJ_IMPL
+   ──────────────────────────────────────────────────
+
+
+==============================================================================
+END OF CONSOLIDATION REPORT
+Generated: Sun Sep 21 08:19:05 PM EDT 2025
+==============================================================================
