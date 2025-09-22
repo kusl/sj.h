@@ -114,7 +114,7 @@ process_files() {
             
             # Output file content
             echo "${indent}   Content:"
-            echo "${indent}   ${'─' repeated 50 times}"
+            echo "${indent}   $(printf '─%.0s' {1..50})"
             
             if [ -r "$item" ]; then
                 # Add line numbers and indent to file content
@@ -212,7 +212,6 @@ echo ""
     # Project statistics
     echo "📈 PROJECT STATISTICS"
     echo "=============================================================================="
-    local total_files total_dirs total_size
     total_files=$(find "$TARGET_DIR" -type f | wc -l)
     total_dirs=$(find "$TARGET_DIR" -type d | wc -l)
     total_size=$(find "$TARGET_DIR" -type f -exec stat -c%s {} \; 2>/dev/null | awk '{sum+=$1} END {print sum+0}')

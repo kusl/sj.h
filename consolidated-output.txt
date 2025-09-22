@@ -1,7 +1,7 @@
 ==============================================================================
 PROJECT CONSOLIDATION REPORT
 ==============================================================================
-Generated: Sun Sep 21 08:12:04 PM EDT 2025
+Generated: Sun Sep 21 08:15:06 PM EDT 2025
 Host: colorado
 User: kushal
 Working Directory: /home/kushal/src/c99/sj.h
@@ -30,3 +30,69 @@ Include Hidden Files: false
 
 📈 PROJECT STATISTICS
 ==============================================================================
+Total Files: 40
+Total Directories: 23
+Total Size: 73KB
+
+📋 GIT INFORMATION
+Current Branch: master
+Last Commit: 996bff1 - add consolidated output (2 minutes ago)
+Repository URL: https://github.com/rxi/sj.h
+==============================================================================
+
+📄 FILE CONTENTS
+==============================================================================
+📁 ./
+📄 consolidated-output.txt
+   Size: 1KB | Permissions: 644 | Modified: 2025-09-21 20:15:06.538753494 -0400 | Owner: kushal:kushal
+   Content:
+   ──────────────────────────────────────────────────
+        1	==============================================================================
+        2	PROJECT CONSOLIDATION REPORT
+        3	==============================================================================
+        4	Generated: Sun Sep 21 08:15:06 PM EDT 2025
+        5	Host: colorado
+        6	User: kushal
+        7	Working Directory: /home/kushal/src/c99/sj.h
+        8	Target Directory: /home/kushal/src/c99/sj.h
+        9	Max File Size: 1MB
+       10	Include Hidden Files: false
+       11	==============================================================================
+       12	
+       13	📊 DIRECTORY TREE STRUCTURE
+       14	==============================================================================
+       15	/home/kushal/src/c99/sj.h
+       16	├── consolidated-output.txt
+       17	├── consolidate-project.sh
+       18	├── demo
+       19	│   ├── array.c
+       20	│   ├── object.c
+       21	│   ├── printer.c
+       22	│   └── rect.c
+       23	├── LICENSE
+       24	├── README.md
+       25	└── sj.h
+       26	
+       27	2 directories, 9 files
+       28	
+       29	==============================================================================
+       30	
+       31	📈 PROJECT STATISTICS
+       32	==============================================================================
+       33	Total Files: 40
+       34	Total Directories: 23
+       35	Total Size: 73KB
+       36	
+       37	📋 GIT INFORMATION
+       38	Current Branch: master
+       39	Last Commit: 996bff1 - add consolidated output (2 minutes ago)
+       40	Repository URL: https://github.com/rxi/sj.h
+       41	==============================================================================
+       42	
+       43	📄 FILE CONTENTS
+       44	==============================================================================
+       45	📁 ./
+       46	📄 consolidated-output.txt
+       47	   Size: 1KB | Permissions: 644 | Modified: 2025-09-21 20:15:06.538753494 -0400 | Owner: kushal:kushal
+       48	   Content:
+       49	   ──────────────────────────────────────────────────
